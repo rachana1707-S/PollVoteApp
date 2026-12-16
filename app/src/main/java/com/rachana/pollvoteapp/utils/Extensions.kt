@@ -22,14 +22,6 @@ fun Long.toDateString(): String {
 }
 
 /**
- * Check if string is a valid email
- * Example: "test@email.com" → true, "notanemail" → false
- */
-fun String.isValidEmail(): Boolean {
-    return android.util.Patterns.EMAIL_ADDRESS.matcher(this).matches()
-}
-
-/**
  * Check if timestamp has expired
  * Used for poll expiration
  */

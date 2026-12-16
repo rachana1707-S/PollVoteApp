@@ -1,146 +1,88 @@
-//User login
-//What it does: The login screen users see first.
-//Why we need it: Entry point to the app. Users must login to use it.
 package com.rachana.pollvoteapp.ui.screens.auth
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.rachana.pollvoteapp.ui.components.LoadingIndicator
-import com.rachana.pollvoteapp.utils.Resource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rachana.pollvoteapp.ui.components.AppTextField
+import com.rachana.pollvoteapp.ui.components.LoadingButton
+import com.rachana.pollvoteapp.ui.components.PasswordField
 
-/**
- * Login screen
- * First screen users see - must login to access app
- */
 @Composable
 fun LoginScreen(
+    viewModel: LoginViewModel,
     onLoginSuccess: () -> Unit,
     onNavigateToRegister: () -> Unit,
-    viewModel: LoginViewModel
+    onForgotPassword: () -> Unit
 ) {
-    // Collect states from ViewModel
-    val email by viewModel.email.collectAsState()
-    val password by viewModel.password.collectAsState()
-    val loginState by viewModel.loginState.collectAsState()
-
-    // Show snackbar for errors/success
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Handle login state changes
-    LaunchedEffect(loginState) {
-        when (loginState) {
-            is Resource.Success -> {
-                snackbarHostState.showSnackbar("Login successful!")
-                onLoginSuccess()
-            }
-            is Resource.Error -> {
-                snackbarHostState.showSnackbar(
-                    (loginState as Resource.Error).message ?: "Login failed"
-                )
-                viewModel.resetState()
-            }
-            else -> {}
+    LaunchedEffect(state.isLoggedIn) {
+        if (state.isLoggedIn) onLoginSuccess()
+    }
+    LaunchedEffect(state.errorMessage) {
+        state.errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.errorShown()
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+    AuthLayout(
+        title = "Welcome back",
+        subtitle = "Sign in to create polls and vote.",
+        snackbarHostState = snackbarHostState
+    ) {
+        AppTextField(
+            value = state.email,
+            onValueChange = viewModel::onEmailChange,
+            label = "Email",
+            leadingIcon = Icons.Outlined.Email,
+            error = state.emailError,
+            keyboardType = KeyboardType.Email
+        )
+        PasswordField(
+            value = state.password,
+            onValueChange = viewModel::onPasswordChange,
+            label = "Password",
+            error = state.passwordError,
+            imeAction = ImeAction.Done,
+            onImeAction = viewModel::login
+        )
+        TextButton(onClick = onForgotPassword, modifier = Modifier.align(Alignment.End)) {
+            Text("Forgot password?")
+        }
+        Spacer(Modifier.height(8.dp))
+        LoadingButton(text = "Sign in", onClick = viewModel::login, isLoading = state.isLoading)
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Show loading overlay if logging in
-            if (loginState is Resource.Loading) {
-                LoadingIndicator()
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    // App title
-                    Text(
-                        text = "PollVote",
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Vote on polls in real-time",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-
-                    Spacer(modifier = Modifier.height(48.dp))
-
-                    // Email field
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { viewModel.onEmailChange(it) },
-                        label = { Text("Email") },
-                        leadingIcon = {
-                            Icon(Icons.Default.Email, contentDescription = "Email")
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email
-                        ),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Password field
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { viewModel.onPasswordChange(it) },
-                        label = { Text("Password") },
-                        leadingIcon = {
-                            Icon(Icons.Default.Lock, contentDescription = "Password")
-                        },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password
-                        ),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Login button
-                    Button(
-                        onClick = { viewModel.login() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                    ) {
-                        Text("Login")
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Navigate to register
-                    TextButton(onClick = onNavigateToRegister) {
-                        Text("Don't have an account? Register")
-                    }
-                }
-            }
+            Text(
+                "New to PollVote?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = onNavigateToRegister) { Text("Create an account") }
         }
     }
 }

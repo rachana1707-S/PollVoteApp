@@ -34,7 +34,7 @@ class PollDetailViewModel(
     val voteState: StateFlow<Resource<String>?> = _voteState
 
     // Current user ID
-    private val currentUserId = authRepository.getCurrentUserId() ?: ""
+    private val currentUserId = authRepository.currentUserId ?: ""
 
     /**
      * Load poll with real-time results

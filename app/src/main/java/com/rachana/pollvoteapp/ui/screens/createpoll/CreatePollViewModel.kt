@@ -102,7 +102,7 @@ class CreatePollViewModel(
             return
         }
 
-        val userId = authRepository.getCurrentUserId()
+        val userId = authRepository.currentUserId
         if (userId == null) {
             _createState.value = Resource.Error("You must be logged in to create a poll")
             return

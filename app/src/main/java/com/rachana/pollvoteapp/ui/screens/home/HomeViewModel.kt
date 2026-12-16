@@ -27,7 +27,7 @@ class HomeViewModel(
     val polls: StateFlow<Resource<List<Poll>>> = _polls
 
     // Current user ID
-    val currentUserId = authRepository.getCurrentUserId() ?: ""
+    val currentUserId = authRepository.currentUserId ?: ""
 
     init {
         // Load polls as soon as ViewModel is created

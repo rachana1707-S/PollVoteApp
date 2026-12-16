@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as PollVoteApp).container
         val startDestination =
-            if (container.authRepository.isUserLoggedIn()) Routes.HOME else Routes.LOGIN
+            if (container.authRepository.currentUserId != null) Routes.HOME else Routes.LOGIN
 
         setContent {
             PollVoteAppTheme {

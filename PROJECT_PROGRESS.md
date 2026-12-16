@@ -16,10 +16,12 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Debug build passes
 
 ## Phase 2 – User authentication
-- [ ] Registration screen
-- [ ] Login with validation and friendly Firebase error messages
-- [ ] Forgot password (reset email)
-- [ ] Persistent session and logout
+- [x] Registration screen (display name, email, password + confirmation); creates `users/{uid}` profile
+- [x] Login with field-level validation and friendly Firebase error messages (`ErrorMapper`)
+- [x] Forgot password screen (Firebase reset email)
+- [x] Persistent session (auth-aware start destination) and logout; auth-state observer returns to login when the session ends
+- [x] Reusable form components (`AppTextField`, `PasswordField`, `LoadingButton`, `AuthLayout`)
+- [x] Unit tests: `AuthValidatorTest`, `AuthViewModelsTest` (15 tests passing)
 
 ## Phase 3 – Database and data models
 - [ ] User, Poll, PollOption, Vote, Participation models
