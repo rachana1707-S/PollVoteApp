@@ -23,6 +23,20 @@ android {
         }
     }
 
+    buildTypes.configureEach {
+        // Debug builds can talk to the local Firebase emulators instead of the real project:
+        //   ./gradlew installDebug -Ppollvote.useEmulators=true
+        // Release builds always use the real project.
+        val useEmulators = name == "debug" &&
+            (project.findProperty("pollvote.useEmulators") as String?).toBoolean()
+        buildConfigField("boolean", "USE_FIREBASE_EMULATORS", useEmulators.toString())
+        buildConfigField(
+            "String",
+            "FIREBASE_EMULATOR_HOST",
+            "\"${project.findProperty("pollvote.emulatorHost") ?: "10.0.2.2"}\""
+        )
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -44,6 +58,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

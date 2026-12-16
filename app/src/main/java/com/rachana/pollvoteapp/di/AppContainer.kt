@@ -1,6 +1,7 @@
 package com.rachana.pollvoteapp.di
 
 import android.content.Context
+import com.rachana.pollvoteapp.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.rachana.pollvoteapp.data.repository.AuthRepository
@@ -21,12 +22,26 @@ import com.rachana.pollvoteapp.data.repository.VoteRepository
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
-    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
-    private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
+    private val auth: FirebaseAuth by lazy {
+        FirebaseAuth.getInstance().apply {
+            if (BuildConfig.USE_FIREBASE_EMULATORS) useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, AUTH_EMULATOR_PORT)
+        }
+    }
+    private val firestore: FirebaseFirestore by lazy {
+        FirebaseFirestore.getInstance().apply {
+            if (BuildConfig.USE_FIREBASE_EMULATORS) useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, FIRESTORE_EMULATOR_PORT)
+        }
+    }
 
     val authRepository: AuthRepository by lazy { FirebaseAuthRepository(auth, firestore) }
     val userRepository: UserRepository by lazy { FirestoreUserRepository(auth, firestore) }
     val pollRepository: PollRepository by lazy { FirestorePollRepository(firestore) }
     val voteRepository: VoteRepository by lazy { FirestoreVoteRepository(firestore) }
     val settingsRepository: SettingsRepository by lazy { SharedPreferencesSettingsRepository(appContext) }
+
+    private companion object {
+        // Must match firebase.json.
+        const val AUTH_EMULATOR_PORT = 9099
+        const val FIRESTORE_EMULATOR_PORT = 8181
+    }
 }
