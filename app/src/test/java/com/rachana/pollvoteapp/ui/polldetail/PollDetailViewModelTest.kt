@@ -215,4 +215,52 @@ class PollDetailViewModelTest {
         vm.retry()
         assertEquals(DetailContent.POLL, vm.uiState.value.content)
     }
+
+    @Test
+    fun `creator can close an active poll`() = runTest {
+        polls.seed(testPoll("p", creatorId = "bob"))
+        val vm = viewModel()
+        assertTrue(vm.uiState.value.canClose)
+        vm.closePoll()
+        assertTrue(polls.polls.value.getValue("p").closed)
+        assertFalse(vm.uiState.value.canVote)
+        assertFalse(vm.uiState.value.canEdit)
+    }
+
+    @Test
+    fun `creator can delete a poll`() = runTest {
+        polls.seed(testPoll("p", creatorId = "bob"))
+        val vm = viewModel()
+        vm.deletePoll()
+        assertTrue(vm.uiState.value.isDeleted)
+        assertFalse(polls.polls.value.containsKey("p"))
+    }
+
+    @Test
+    fun `non-creators cannot manage a poll`() = runTest {
+        polls.seed(testPoll("p", creatorId = "alice"))
+        val vm = viewModel()
+        assertFalse(vm.uiState.value.canEdit)
+        assertFalse(vm.uiState.value.canClose)
+        vm.closePoll()
+        vm.deletePoll()
+        assertFalse(polls.polls.value.getValue("p").closed)
+        assertFalse(vm.uiState.value.isDeleted)
+    }
+
+    @Test
+    fun `creator of a private poll sees its access code`() = runTest {
+        polls.seed(testPoll("p", creatorId = "bob", visibility = PollVisibility.PRIVATE))
+        polls.accessCodes["p"] = "ABC234"
+        assertEquals("ABC234", viewModel().uiState.value.accessCode)
+    }
+
+    @Test
+    fun `members of a private poll do not see the access code`() = runTest {
+        polls.seed(testPoll("p", creatorId = "alice", visibility = PollVisibility.PRIVATE))
+        polls.accessCodes["p"] = "ABC234"
+        val vm = viewModel(inviteCode = "ABC234")
+        assertEquals(DetailContent.POLL, vm.uiState.value.content)
+        assertNull(vm.uiState.value.accessCode)
+    }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,7 +70,8 @@ fun HomeScreen(
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                 text = { Text("New poll") }
             )
-        }
+        },
+        contentWindowInsets = WindowInsets(0)
     ) { padding ->
     Box(
         Modifier

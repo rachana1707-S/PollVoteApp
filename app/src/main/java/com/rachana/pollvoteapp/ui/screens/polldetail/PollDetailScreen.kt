@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +20,25 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import com.rachana.pollvoteapp.domain.PollLinks
+import com.rachana.pollvoteapp.ui.components.ConfirmDialog
+import com.rachana.pollvoteapp.utils.shareText
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
@@ -69,10 +87,19 @@ import com.rachana.pollvoteapp.utils.TimeFormat
 fun PollDetailScreen(
     viewModel: PollDetailViewModel,
     onBack: () -> Unit,
-    topBarActions: @Composable RowScope.(PollDetailUiState) -> Unit = {}
+    onEdit: (pollId: String) -> Unit,
+    onDeleted: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    var confirm by rememberSaveable { mutableStateOf<ManageAction?>(null) }
+
+    LaunchedEffect(state.isDeleted) {
+        if (state.isDeleted) onDeleted()
+    }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -90,7 +117,24 @@ fun PollDetailScreen(
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                     }
                 },
-                actions = { topBarActions(state) }
+                actions = {
+                    val poll = state.poll
+                    if (state.content == DetailContent.POLL && poll != null) {
+                        IconButton(onClick = {
+                            context.shareText(PollLinks.shareMessage(poll.title, poll.id, state.accessCode))
+                        }) {
+                            Icon(Icons.Outlined.Share, contentDescription = "Share poll")
+                        }
+                        if (state.isCreator) {
+                            CreatorMenu(
+                                state = state,
+                                onEdit = { onEdit(poll.id) },
+                                onClose = { confirm = ManageAction.CLOSE },
+                                onDelete = { confirm = ManageAction.DELETE }
+                            )
+                        }
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -113,14 +157,72 @@ fun PollDetailScreen(
                     onAction = onBack
                 )
                 DetailContent.ACCESS_REQUIRED -> AccessCodePrompt(state, viewModel)
-                DetailContent.POLL -> PollContent(state, viewModel)
+                DetailContent.POLL -> PollContent(state, viewModel, onCopyCode = { code ->
+                    clipboard.setText(AnnotatedString(code))
+                    scope.launch { snackbarHostState.showSnackbar("Access code copied") }
+                })
             }
+        }
+    }
+
+    when (confirm) {
+        ManageAction.CLOSE -> ConfirmDialog(
+            title = "Close this poll?",
+            message = "Voting stops immediately and the results become final. This can't be undone.",
+            confirmLabel = "Close poll",
+            onConfirm = viewModel::closePoll,
+            onDismiss = { confirm = null }
+        )
+        ManageAction.DELETE -> ConfirmDialog(
+            title = "Delete this poll?",
+            message = "The poll and its results will be permanently removed for everyone.",
+            confirmLabel = "Delete",
+            destructive = true,
+            onConfirm = viewModel::deletePoll,
+            onDismiss = { confirm = null }
+        )
+        null -> Unit
+    }
+}
+
+private enum class ManageAction { CLOSE, DELETE }
+
+@Composable
+private fun CreatorMenu(
+    state: PollDetailUiState,
+    onEdit: () -> Unit,
+    onClose: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, enabled = !state.isManaging) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = "Manage poll")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Edit details") },
+                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                enabled = state.canEdit,
+                onClick = { expanded = false; onEdit() }
+            )
+            DropdownMenuItem(
+                text = { Text("Close poll") },
+                leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
+                enabled = state.canClose,
+                onClick = { expanded = false; onClose() }
+            )
+            DropdownMenuItem(
+                text = { Text("Delete poll", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                onClick = { expanded = false; onDelete() }
+            )
         }
     }
 }
 
 @Composable
-private fun PollContent(state: PollDetailUiState, viewModel: PollDetailViewModel) {
+private fun PollContent(state: PollDetailUiState, viewModel: PollDetailViewModel, onCopyCode: (String) -> Unit) {
     val poll = state.poll ?: return
     Column(
         modifier = Modifier
@@ -131,6 +233,8 @@ private fun PollContent(state: PollDetailUiState, viewModel: PollDetailViewModel
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         PollHeader(poll, state.now)
+
+        state.accessCode?.let { code -> AccessCodeCard(code, onCopy = { onCopyCode(code) }) }
 
         when {
             state.status == PollStatus.CLOSED ->
@@ -252,6 +356,28 @@ fun InfoBanner(
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun AccessCodeCard(code: String, onCopy: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Access code", style = MaterialTheme.typography.labelMedium)
+                Text(code, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
+                Text(
+                    "Only people with this code (or your share link) can open this poll.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            IconButton(onClick = onCopy) { Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy access code") }
         }
     }
 }

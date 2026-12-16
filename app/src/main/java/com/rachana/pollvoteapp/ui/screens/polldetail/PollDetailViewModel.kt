@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rachana.pollvoteapp.data.model.Poll
 import com.rachana.pollvoteapp.data.model.PollStatus
+import com.rachana.pollvoteapp.data.model.PollVisibility
 import com.rachana.pollvoteapp.data.repository.AuthRepository
 import com.rachana.pollvoteapp.data.repository.PollRepository
 import com.rachana.pollvoteapp.data.repository.VoteRepository
@@ -17,9 +18,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -41,8 +45,18 @@ data class PollDetailUiState(
     /** One-off snackbar message. */
     val message: String? = null,
     val isCreator: Boolean = false,
+    /** Private poll access code; only available to the creator. */
+    val accessCode: String? = null,
+    /** A close/delete request is in flight. */
+    val isManaging: Boolean = false,
+    /** Set after the creator deletes the poll; the screen navigates away. */
+    val isDeleted: Boolean = false,
     val now: Long = System.currentTimeMillis()
 ) {
+    /** Creators may edit and close a poll until it is closed; they may always delete it. */
+    val canEdit get() = isCreator && status != null && status != PollStatus.CLOSED
+    val canClose get() = isCreator && status == PollStatus.ACTIVE
+
     val status: PollStatus? get() = poll?.status(now)
     val hasVoted get() = userVoteOptionId != null
     /** Voting is offered only while the poll is open and the user hasn't voted yet. */
@@ -58,7 +72,9 @@ private data class LocalState(
     val accessCodeInput: String = "",
     val accessCodeError: String? = null,
     val isJoining: Boolean = false,
-    val message: String? = null
+    val message: String? = null,
+    val isManaging: Boolean = false,
+    val isDeleted: Boolean = false
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -76,14 +92,28 @@ class PollDetailViewModel(
     private val reloads = MutableStateFlow(0)
     private val pendingInviteCode: String? = inviteCode?.takeIf { it.isNotBlank() }
 
-    private val pollStream = reloads.flatMapLatest { pollRepository.observePoll(pollId).asLoadState() }
+    // Shared so the access-code stream below doesn't open a second listener on the poll.
+    private val pollStream = reloads
+        .flatMapLatest { pollRepository.observePoll(pollId).asLoadState() }
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /** Only the creator of a private poll can (and needs to) read its access code. */
+    private val accessCodeStream: Flow<String?> = pollStream
+        .map { load ->
+            val poll = (load as? LoadState.Loaded)?.data
+            poll != null && poll.visibility == PollVisibility.PRIVATE && poll.isCreatedBy(authRepository.currentUserId)
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { canRead ->
+            if (canRead) pollRepository.observeAccessCode(pollId).asOptional() else flowOf(null)
+        }
 
     private val voteStream: Flow<String?> = authRepository.currentUserId
         ?.let { uid -> reloads.flatMapLatest { voteRepository.observeUserVote(pollId, uid).asOptional() } }
         ?: flowOf(null)
 
     val uiState: StateFlow<PollDetailUiState> =
-        combine(pollStream, voteStream, local, ticks) { pollLoad, userVote, local, now ->
+        combine(pollStream, voteStream, accessCodeStream, local, ticks) { pollLoad, userVote, accessCode, local, now ->
             val base = PollDetailUiState(
                 userVoteOptionId = userVote,
                 selectedOptionId = local.selectedOptionId,
@@ -92,6 +122,9 @@ class PollDetailViewModel(
                 accessCodeError = local.accessCodeError,
                 isJoining = local.isJoining,
                 message = local.message,
+                accessCode = accessCode,
+                isManaging = local.isManaging,
+                isDeleted = local.isDeleted,
                 now = now
             )
             when (pollLoad) {
@@ -173,6 +206,31 @@ class PollDetailViewModel(
                     reloads.update { it + 1 } // the earlier listener was rejected; listen again
                 }
                 .onFailure { e -> local.update { it.copy(isJoining = false, accessCodeError = e.message) } }
+        }
+    }
+
+    fun closePoll() = manage(successMessage = "Poll closed. Final results are now shown.") {
+        pollRepository.closePoll(pollId)
+    }
+
+    fun deletePoll() = manage(successMessage = null, onSuccess = { local.update { it.copy(isDeleted = true) } }) {
+        pollRepository.deletePoll(pollId)
+    }
+
+    private fun manage(
+        successMessage: String?,
+        onSuccess: () -> Unit = {},
+        action: suspend () -> Result<Unit>
+    ) {
+        if (!uiState.value.isCreator || local.value.isManaging) return
+        local.update { it.copy(isManaging = true) }
+        viewModelScope.launch {
+            action()
+                .onSuccess {
+                    local.update { it.copy(isManaging = false, message = successMessage) }
+                    onSuccess()
+                }
+                .onFailure { e -> local.update { it.copy(isManaging = false, message = e.message) } }
         }
     }
 

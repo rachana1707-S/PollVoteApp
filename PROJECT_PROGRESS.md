@@ -66,9 +66,14 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Unit tests: `ResultsCalculatorTest`
 
 ## Phase 8 – Poll management
-- [ ] My Polls (active / expired / closed)
-- [ ] Edit, close, delete with confirmation
-- [ ] Share link / access code
+- [x] My Polls tab with Active / Expired / Closed / All tabs and counts (public and private polls)
+- [x] Bottom navigation shell (Discover, My polls); each tab keeps its state
+- [x] Edit poll (question, description, category, end time); options locked so existing votes stay valid
+- [x] Close (final, with confirmation) and delete (with confirmation) from the poll screen's creator menu
+- [x] Share via Android share sheet: `pollvote://poll/{id}` links, plus access code for private polls (creator only)
+- [x] Deep links open polls directly; "Join with link" dialog accepts a pasted link or whole share message
+- [x] Ownership enforced in the ViewModels and, authoritatively, by the security rules
+- [x] Unit tests: `MyPollsViewModelTest`, `EditPollViewModelTest`, `PollLinksTest`, management cases in `PollDetailViewModelTest`
 
 ## Phase 9 – Profile and voting history
 - [ ] Profile with editable display name and bio
