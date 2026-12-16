@@ -14,10 +14,11 @@ import kotlinx.coroutines.tasks.await
  * Handles user authentication
  * Think of this as your "login/register manager"
  */
-class AuthRepository {
+class AuthRepository(
+    private val auth: FirebaseAuth,
+    private val firestore: FirebaseFirestore
+) {
 
-    private val auth = FirebaseAuth.getInstance()
-    private val firestore = FirebaseFirestore.getInstance()
 
     /**
      * Register a new user

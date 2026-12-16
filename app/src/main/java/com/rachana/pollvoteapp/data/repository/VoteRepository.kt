@@ -12,9 +12,8 @@ import kotlinx.coroutines.tasks.await
  * Handles voting operations
  * Think of this as your "vote counter"
  */
-class VoteRepository {
+class VoteRepository(private val firestore: FirebaseFirestore) {
 
-    private val firestore = FirebaseFirestore.getInstance()
 
     /**
      * Cast a vote

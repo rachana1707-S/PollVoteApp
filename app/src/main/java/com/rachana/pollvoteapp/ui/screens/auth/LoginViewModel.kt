@@ -15,9 +15,10 @@ import kotlinx.coroutines.launch
  * Manages login screen state and logic
  * Think of this as the "Login Manager"
  */
-class LoginViewModel : ViewModel() {
+class LoginViewModel(
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
-    private val authRepository = AuthRepository()
 
     // UI State - what the screen should display
     private val _loginState = MutableStateFlow<Resource<String>?>(null)

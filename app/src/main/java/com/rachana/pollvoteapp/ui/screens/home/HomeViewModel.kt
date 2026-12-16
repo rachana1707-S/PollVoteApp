@@ -16,10 +16,11 @@ import kotlinx.coroutines.launch
  * Manages home screen showing all polls
  * This is the "main feed" of your app
  */
-class HomeViewModel : ViewModel() {
+class HomeViewModel(
+    private val pollRepository: PollRepository,
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
-    private val pollRepository = PollRepository()
-    private val authRepository = AuthRepository()
 
     // List of all polls - updates automatically!
     private val _polls = MutableStateFlow<Resource<List<Poll>>>(Resource.Loading())

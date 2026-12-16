@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rachana.pollvoteapp.ui.components.LoadingIndicator
 import com.rachana.pollvoteapp.utils.Resource
 
@@ -27,7 +26,7 @@ import com.rachana.pollvoteapp.utils.Resource
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
     onNavigateToRegister: () -> Unit,
-    viewModel: LoginViewModel = viewModel()
+    viewModel: LoginViewModel
 ) {
     // Collect states from ViewModel
     val email by viewModel.email.collectAsState()

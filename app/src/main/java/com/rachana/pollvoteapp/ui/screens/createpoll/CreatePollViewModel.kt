@@ -17,10 +17,11 @@ import kotlinx.coroutines.launch
  * Manages poll creation screen
  * Think of this as the "Poll Creator"
  */
-class CreatePollViewModel : ViewModel() {
+class CreatePollViewModel(
+    private val pollRepository: PollRepository,
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
-    private val pollRepository = PollRepository()
-    private val authRepository = AuthRepository()
 
     // UI State
     private val _createState = MutableStateFlow<Resource<String>?>(null)

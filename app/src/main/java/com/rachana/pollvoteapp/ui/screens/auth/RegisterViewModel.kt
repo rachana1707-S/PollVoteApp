@@ -15,9 +15,10 @@ import kotlinx.coroutines.launch
  * Manages registration screen
  * Think of this as the "Sign Up Manager"
  */
-class RegisterViewModel : ViewModel() {
+class RegisterViewModel(
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
-    private val authRepository = AuthRepository()
 
     // UI State
     private val _registerState = MutableStateFlow<Resource<String>?>(null)

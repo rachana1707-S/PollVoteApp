@@ -1,18 +1,18 @@
-// Application class (for initialization)
-
 package com.rachana.pollvoteapp
 
 import android.app.Application
-import com.google.firebase.FirebaseApp
+import com.rachana.pollvoteapp.di.AppContainer
 
 /**
- * Application class - runs when app starts
- * Initializes Firebase
+ * Application class. Firebase is initialised automatically by the google-services
+ * plugin's content provider; this class only owns the dependency container.
  */
 class PollVoteApp : Application() {
+    lateinit var container: AppContainer
+        private set
+
     override fun onCreate() {
         super.onCreate()
-        // Initialize Firebase
-        FirebaseApp.initializeApp(this)
+        container = AppContainer()
     }
 }

@@ -18,11 +18,12 @@ import kotlinx.coroutines.launch
  * Manages individual poll screen
  * Shows poll + results with LIVE updates!
  */
-class PollDetailViewModel : ViewModel() {
+class PollDetailViewModel(
+    private val pollRepository: PollRepository,
+    private val voteRepository: VoteRepository,
+    authRepository: AuthRepository
+) : ViewModel() {
 
-    private val pollRepository = PollRepository()
-    private val voteRepository = VoteRepository()
-    private val authRepository = AuthRepository()
 
     // Poll with live results
     private val _pollWithResults = MutableStateFlow<Resource<PollWithResults>>(Resource.Loading())

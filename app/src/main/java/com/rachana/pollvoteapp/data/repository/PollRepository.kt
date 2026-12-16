@@ -18,9 +18,8 @@ import kotlinx.coroutines.tasks.await
  * Manages all poll operations
  * Think of this as your "poll manager"
  */
-class PollRepository {
+class PollRepository(private val firestore: FirebaseFirestore) {
 
-    private val firestore = FirebaseFirestore.getInstance()
 
     /**
      * Create a new poll

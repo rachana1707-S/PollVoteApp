@@ -1,0 +1,70 @@
+# PollVoteApp – Project Progress
+
+Tracks the development phases for completing PollVoteApp. Each phase is committed and pushed separately.
+
+## Starting point (before this plan)
+- [x] Compose + Material 3 project, Firebase Auth/Firestore dependencies, `google-services.json`
+- [x] Initial models (`User`, `Poll`, `Vote`, `PollWithResults`) and repositories
+- [x] Login screen UI; ViewModels for login, register, home, create poll, poll detail (no UI)
+
+## Phase 1 – Project setup and architecture
+- [x] Upgrade dependencies (Compose BOM, lifecycle, navigation, coroutines, compileSdk/targetSdk 36)
+- [x] Replace deprecated `firebase-*-ktx` artifacts with the main Firebase modules
+- [x] Remove dead config (`composeOptions`), unused Coil dependency, deprecated status-bar colouring
+- [x] Manual dependency injection (`AppContainer`) with constructor-injected repositories and ViewModels
+- [x] Navigation host with auth-aware start destination; edge-to-edge activity
+- [x] Debug build passes
+
+## Phase 2 – User authentication
+- [ ] Registration screen
+- [ ] Login with validation and friendly Firebase error messages
+- [ ] Forgot password (reset email)
+- [ ] Persistent session and logout
+
+## Phase 3 – Database and data models
+- [ ] User, Poll, PollOption, Vote, Participation models
+- [ ] Firestore repositories behind interfaces
+- [ ] Firestore security rules and indexes
+- [ ] Timestamps and error mapping
+
+## Phase 4 – Home screen and poll discovery
+- [ ] Real-time public poll feed
+- [ ] Active / closed filters, category filter, search
+- [ ] Loading, empty, and error states
+
+## Phase 5 – Poll creation
+- [ ] Title, description, category, 2–10 dynamic options, expiry, visibility
+- [ ] Validation
+- [ ] Private polls with access codes enforced by security rules
+
+## Phase 6 – Voting
+- [ ] One vote per user per poll (vote document keyed by user ID)
+- [ ] Atomic transaction for vote + counters
+- [ ] Closed/expired polls rejected by the app and by security rules
+
+## Phase 7 – Real-time results
+- [ ] Live counts and percentages via Firestore listeners
+- [ ] Animated result bars, leader/tie highlighting, zero-vote handling
+
+## Phase 8 – Poll management
+- [ ] My Polls (active / expired / closed)
+- [ ] Edit, close, delete with confirmation
+- [ ] Share link / access code
+
+## Phase 9 – Profile and voting history
+- [ ] Profile with editable display name and bio
+- [ ] Created polls, participated polls, statistics
+- [ ] Settings (theme) and logout
+
+## Phase 10 – UI/UX polish
+- [ ] Bottom navigation, transitions, consistent palette and typography
+- [ ] Light/dark mode, accessibility, responsive layout
+
+## Phase 11 – Testing, security, optimisation
+- [ ] ViewModel and business-logic unit tests
+- [ ] Firestore security rules tests (emulator)
+- [ ] Offline handling, cleanup
+
+## Phase 12 – Documentation and CI
+- [ ] README, `.gitignore`, config examples
+- [ ] GitHub Actions workflow
