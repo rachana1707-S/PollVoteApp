@@ -10,7 +10,10 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 
 /** Errors that carry a message safe to show directly to the user. */
-class AppException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class AppException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** The security rules denied the request, e.g. reading a private poll without access. */
+class PermissionDeniedException(message: String, cause: Throwable? = null) : AppException(message, cause)
 
 /** Translates Firebase exceptions into short, user-facing messages. */
 object ErrorMapper {
@@ -24,6 +27,14 @@ object ErrorMapper {
         is FirebaseAuthInvalidCredentialsException -> "Incorrect email or password."
         is FirebaseFirestoreException -> firestoreMessage(error.code)
         else -> GENERIC
+    }
+
+    /** Wraps any failure in an [AppException], preserving permission denials as their own type. */
+    fun toAppException(error: Throwable): AppException = when {
+        error is AppException -> error
+        error is FirebaseFirestoreException && error.code == Code.PERMISSION_DENIED ->
+            PermissionDeniedException(toMessage(error), error)
+        else -> AppException(toMessage(error), error)
     }
 
     private fun firestoreMessage(code: Code): String = when (code) {
@@ -46,7 +57,7 @@ internal suspend fun <T> runCatchingMapped(block: suspend () -> T): Result<T> =
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
-        Result.failure(e.findAppException() ?: AppException(ErrorMapper.toMessage(e), e))
+        Result.failure(e.findAppException() ?: ErrorMapper.toAppException(e))
     }
 
 /**

@@ -9,9 +9,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.rachana.pollvoteapp.di.appContainer
 import com.rachana.pollvoteapp.di.appViewModel
 import com.rachana.pollvoteapp.ui.screens.auth.ForgotPasswordScreen
@@ -23,6 +25,8 @@ import com.rachana.pollvoteapp.ui.screens.auth.RegisterViewModel
 import com.rachana.pollvoteapp.ui.screens.createpoll.CreatePollScreen
 import com.rachana.pollvoteapp.ui.screens.createpoll.CreatePollViewModel
 import com.rachana.pollvoteapp.ui.screens.home.HomeScreen
+import com.rachana.pollvoteapp.ui.screens.polldetail.PollDetailScreen
+import com.rachana.pollvoteapp.ui.screens.polldetail.PollDetailViewModel
 import com.rachana.pollvoteapp.ui.screens.home.HomeViewModel
 
 @Composable
@@ -75,8 +79,7 @@ fun PollVoteNavGraph(
         composable(Routes.HOME) {
             HomeScreen(
                 viewModel = appViewModel { HomeViewModel(it.pollRepository) },
-                // The poll detail destination is added with voting in the next phase.
-                onOpenPoll = {},
+                onOpenPoll = { navController.navigate(Routes.pollDetail(it)) },
                 onCreatePoll = { navController.navigate(Routes.CREATE_POLL) },
                 topBarActions = {
                     IconButton(onClick = authRepository::logout) {
@@ -89,7 +92,27 @@ fun PollVoteNavGraph(
             CreatePollScreen(
                 viewModel = appViewModel { CreatePollViewModel(it.pollRepository, it.authRepository) },
                 onClose = { navController.popBackStack() },
-                onCreated = { navController.popBackStack() }
+                onCreated = { pollId ->
+                    navController.navigate(Routes.pollDetail(pollId)) {
+                        popUpTo(Routes.CREATE_POLL) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(
+            route = Routes.POLL_DETAIL,
+            arguments = listOf(
+                navArgument(Routes.ARG_POLL_ID) { type = NavType.StringType },
+                navArgument(Routes.ARG_CODE) { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) { entry ->
+            val pollId = entry.arguments?.getString(Routes.ARG_POLL_ID).orEmpty()
+            val code = entry.arguments?.getString(Routes.ARG_CODE)
+            PollDetailScreen(
+                viewModel = appViewModel(key = "poll-$pollId") {
+                    PollDetailViewModel(pollId, it.pollRepository, it.voteRepository, it.authRepository, inviteCode = code)
+                },
+                onBack = { navController.popBackStack() }
             )
         }
     }

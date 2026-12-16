@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.callbackFlow
 internal fun Query.observe(): Flow<QuerySnapshot> = callbackFlow {
     val registration = addSnapshotListener { snapshot, error ->
         when {
-            error != null -> close(AppException(ErrorMapper.toMessage(error), error))
+            error != null -> close(ErrorMapper.toAppException(error))
             snapshot != null -> trySend(snapshot)
         }
     }
@@ -26,7 +26,7 @@ internal fun Query.observe(): Flow<QuerySnapshot> = callbackFlow {
 internal fun DocumentReference.observe(): Flow<DocumentSnapshot> = callbackFlow {
     val registration = addSnapshotListener { snapshot, error ->
         when {
-            error != null -> close(AppException(ErrorMapper.toMessage(error), error))
+            error != null -> close(ErrorMapper.toAppException(error))
             snapshot != null -> trySend(snapshot)
         }
     }

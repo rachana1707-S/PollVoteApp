@@ -49,9 +49,13 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Unit tests: `PollValidatorTest`, `DateTimeMathTest`, `CreatePollViewModelTest`
 
 ## Phase 6 – Voting
-- [ ] One vote per user per poll (vote document keyed by user ID)
-- [ ] Atomic transaction for vote + counters
-- [ ] Closed/expired polls rejected by the app and by security rules
+- [x] Poll detail screen: header, status banners, selectable option cards, submit button with loading state
+- [x] One vote per user per poll: vote document keyed by user ID inside a Firestore transaction; rules forbid update/delete
+- [x] Concurrent duplicate submissions: only one commit can succeed (verified on the emulator)
+- [x] Closed/expired polls rejected by the UI, the transaction, and the security rules
+- [x] Private polls: access-code prompt on permission denial; invite-link codes are applied automatically
+- [x] Success / error feedback via snackbars; deleted polls show "not found"
+- [x] Unit tests: `PollDetailViewModelTest` (voting, duplicates, expiry, private access, retries)
 
 ## Phase 7 – Real-time results
 - [ ] Live counts and percentages via Firestore listeners

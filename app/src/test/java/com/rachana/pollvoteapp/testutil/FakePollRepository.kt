@@ -6,6 +6,7 @@ import com.rachana.pollvoteapp.data.model.PollEdit
 import com.rachana.pollvoteapp.data.model.PollOption
 import com.rachana.pollvoteapp.data.model.PollVisibility
 import com.rachana.pollvoteapp.data.repository.AppException
+import com.rachana.pollvoteapp.data.repository.PermissionDeniedException
 import com.rachana.pollvoteapp.data.repository.PollRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +66,7 @@ class FakePollRepository(
             if (poll != null && poll.visibility == PollVisibility.PRIVATE &&
                 poll.creatorId != uid && uid !in members[pollId].orEmpty()
             ) {
-                throw AppException("You don't have permission to do that.")
+                throw PermissionDeniedException("You don't have permission to do that.")
             }
             poll
         }
