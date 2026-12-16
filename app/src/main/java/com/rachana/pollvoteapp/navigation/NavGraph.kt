@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -61,6 +62,8 @@ import com.rachana.pollvoteapp.ui.screens.mypolls.MyPollsScreen
 import com.rachana.pollvoteapp.ui.screens.mypolls.MyPollsViewModel
 import com.rachana.pollvoteapp.ui.screens.polldetail.PollDetailScreen
 import com.rachana.pollvoteapp.ui.screens.polldetail.PollDetailViewModel
+import com.rachana.pollvoteapp.ui.screens.profile.ProfileScreen
+import com.rachana.pollvoteapp.ui.screens.profile.ProfileViewModel
 
 /** Tabs in the bottom navigation bar. */
 private enum class TopLevelDestination(
@@ -70,7 +73,8 @@ private enum class TopLevelDestination(
     val icon: ImageVector
 ) {
     DISCOVER(Routes.HOME, "Discover", Icons.Filled.Explore, Icons.Outlined.Explore),
-    MY_POLLS(Routes.MY_POLLS, "My polls", Icons.Filled.BarChart, Icons.Outlined.BarChart)
+    MY_POLLS(Routes.MY_POLLS, "My polls", Icons.Filled.BarChart, Icons.Outlined.BarChart),
+    PROFILE(Routes.PROFILE, "Profile", Icons.Filled.Person, Icons.Outlined.Person)
 }
 
 @Composable
@@ -179,9 +183,6 @@ fun PollVoteNavGraph(
                         IconButton(onClick = { showJoinDialog = true }) {
                             Icon(Icons.Outlined.Link, contentDescription = "Join with link")
                         }
-                        IconButton(onClick = authRepository::logout) {
-                            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = "Sign out")
-                        }
                     }
                 )
                 if (showJoinDialog) {
@@ -196,6 +197,21 @@ fun PollVoteNavGraph(
                     viewModel = appViewModel { MyPollsViewModel(it.pollRepository, it.authRepository) },
                     onOpenPoll = openPoll,
                     onCreatePoll = createPoll
+                )
+            }
+            composable(Routes.PROFILE) {
+                ProfileScreen(
+                    viewModel = appViewModel {
+                        ProfileViewModel(it.authRepository, it.userRepository, it.pollRepository, it.voteRepository, it.settingsRepository)
+                    },
+                    onOpenPoll = openPoll,
+                    onSeeAllPolls = {
+                        navController.navigate(Routes.MY_POLLS) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                 )
             }
             composable(Routes.CREATE_POLL) {

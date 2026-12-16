@@ -1,5 +1,6 @@
 package com.rachana.pollvoteapp.di
 
+import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.rachana.pollvoteapp.data.repository.AuthRepository
@@ -8,6 +9,8 @@ import com.rachana.pollvoteapp.data.repository.FirestorePollRepository
 import com.rachana.pollvoteapp.data.repository.FirestoreUserRepository
 import com.rachana.pollvoteapp.data.repository.FirestoreVoteRepository
 import com.rachana.pollvoteapp.data.repository.PollRepository
+import com.rachana.pollvoteapp.data.repository.SettingsRepository
+import com.rachana.pollvoteapp.data.repository.SharedPreferencesSettingsRepository
 import com.rachana.pollvoteapp.data.repository.UserRepository
 import com.rachana.pollvoteapp.data.repository.VoteRepository
 
@@ -15,7 +18,9 @@ import com.rachana.pollvoteapp.data.repository.VoteRepository
  * Manual dependency container. Created once in [com.rachana.pollvoteapp.PollVoteApp]
  * and shared by every screen, so all ViewModels talk to the same repository instances.
  */
-class AppContainer {
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
     private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
     private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 
@@ -23,4 +28,5 @@ class AppContainer {
     val userRepository: UserRepository by lazy { FirestoreUserRepository(auth, firestore) }
     val pollRepository: PollRepository by lazy { FirestorePollRepository(firestore) }
     val voteRepository: VoteRepository by lazy { FirestoreVoteRepository(firestore) }
+    val settingsRepository: SettingsRepository by lazy { SharedPreferencesSettingsRepository(appContext) }
 }

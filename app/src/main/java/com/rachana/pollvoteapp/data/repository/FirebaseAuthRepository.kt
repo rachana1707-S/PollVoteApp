@@ -19,6 +19,8 @@ class FirebaseAuthRepository(
 
     override val currentUserName: String get() = auth.currentUser?.displayName.orEmpty()
 
+    override val currentUserEmail: String get() = auth.currentUser?.email.orEmpty()
+
     override fun observeAuthState(): Flow<String?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
         auth.addAuthStateListener(listener)

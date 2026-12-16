@@ -2,6 +2,7 @@ package com.rachana.pollvoteapp.data.repository
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.userProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.rachana.pollvoteapp.data.model.User
 import com.rachana.pollvoteapp.utils.Constants
@@ -21,7 +22,19 @@ class FirestoreUserRepository(
 
     override suspend fun updateProfile(uid: String, displayName: String, bio: String): Result<Unit> =
         runCatchingMapped {
-            userDoc(uid).update(mapOf("displayName" to displayName.trim(), "bio" to bio.trim())).await()
+            val doc = userDoc(uid)
+            if (doc.get().await().exists()) {
+                doc.update(mapOf("displayName" to displayName.trim(), "bio" to bio.trim())).await()
+            } else {
+                doc.set(
+                    mapOf(
+                        "displayName" to displayName.trim(),
+                        "email" to auth.currentUser?.email.orEmpty(),
+                        "bio" to bio.trim(),
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
             // Keep the Auth profile in sync: it supplies the creator name on new polls.
             auth.currentUser?.updateProfile(userProfileChangeRequest { this.displayName = displayName.trim() })
                 ?.await()

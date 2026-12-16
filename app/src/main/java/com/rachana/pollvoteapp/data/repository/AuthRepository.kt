@@ -10,6 +10,9 @@ interface AuthRepository {
     /** The signed-in user's display name, or an empty string. */
     val currentUserName: String
 
+    /** The signed-in user's email, or an empty string. */
+    val currentUserEmail: String
+
     /** Emits the current user ID whenever the auth state changes (null when signed out). */
     fun observeAuthState(): Flow<String?>
 

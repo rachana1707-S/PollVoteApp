@@ -19,6 +19,8 @@ class FakeAuthRepository(
 
     override val currentUserId: String? get() = authState.value
 
+    override var currentUserEmail: String = "test@example.com"
+
     override fun observeAuthState(): Flow<String?> = authState
 
     fun addAccount(email: String, password: String) {

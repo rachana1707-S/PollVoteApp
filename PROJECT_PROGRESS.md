@@ -76,9 +76,13 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Unit tests: `MyPollsViewModelTest`, `EditPollViewModelTest`, `PollLinksTest`, management cases in `PollDetailViewModelTest`
 
 ## Phase 9 – Profile and voting history
-- [ ] Profile with editable display name and bio
-- [ ] Created polls, participated polls, statistics
-- [ ] Settings (theme) and logout
+- [x] Profile tab: avatar initials, name, email, bio; edit dialog for name and bio (validated, mirrored in rules)
+- [x] Statistics: polls created, votes cast, votes received
+- [x] Recent created polls (with "See all" → My polls) and full voting history, both live
+- [x] Settings: light / dark / system theme stored on the device (`SettingsRepository`)
+- [x] Sign out with confirmation (moved here from the Discover toolbar)
+- [x] Profiles created for older accounts that are missing a `users/{uid}` document
+- [x] Unit tests: `ProfileViewModelTest`
 
 ## Phase 10 – UI/UX polish
 - [ ] Bottom navigation, transitions, consistent palette and typography

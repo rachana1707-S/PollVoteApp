@@ -10,6 +10,7 @@ object Routes {
 
     const val HOME = "home"
     const val MY_POLLS = "my_polls"
+    const val PROFILE = "profile"
 
     const val CREATE_POLL = "create_poll"
 
