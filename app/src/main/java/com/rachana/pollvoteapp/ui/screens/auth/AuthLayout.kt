@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.rachana.pollvoteapp.ui.components.BrandMark
 
 /**
  * Shared layout for login, registration and password reset: a centred, scrollable column
@@ -54,6 +55,8 @@ fun AuthLayout(
                     .padding(horizontal = 24.dp, vertical = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                BrandMark()
+                Spacer(Modifier.height(20.dp))
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineMedium,

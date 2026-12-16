@@ -97,29 +97,31 @@ private fun ResultBar(result: OptionResult, isUserVote: Boolean, isTie: Boolean,
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.clearAndSetSemantics { contentDescription = description }
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                result.option.text,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (result.isLeading) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            if (isUserVote) {
-                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
-            }
-            if (leaderLabel != null) {
-                Pill(
-                    text = leaderLabel,
-                    containerColor = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    result.option.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (result.isLeading) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
-                if (!isTie) Icon(Icons.Outlined.EmojiEvents, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                if (isUserVote) {
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                }
+                if (leaderLabel != null) {
+                    Pill(text = leaderLabel, containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer)
+                    if (!isTie) Icon(Icons.Outlined.EmojiEvents, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                }
             }
-            Spacer(Modifier.weight(1f))
             Text(
                 "${result.percent}%",
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 12.dp)
             )
         }
         Box(

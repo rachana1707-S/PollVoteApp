@@ -85,8 +85,14 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Unit tests: `ProfileViewModelTest`
 
 ## Phase 10 – UI/UX polish
-- [ ] Bottom navigation, transitions, consistent palette and typography
-- [ ] Light/dark mode, accessibility, responsive layout
+- [x] Custom Material 3 palette (teal brand + amber accent) with full light and dark schemes, including surface-container tones
+- [x] Typography (heavier titles), rounded shape scale, consistent cards, pills and spacing
+- [x] Bottom navigation, subtle slide/fade screen transitions, snackbars, confirmation dialogs
+- [x] In-app theme switch keeps system-bar icons readable; dark window background avoids a white flash on launch
+- [x] App renamed "PollVote"; new adaptive launcher icon (plus legacy bitmaps) and brand mark on auth screens
+- [x] Responsive: content capped at readable widths on tablets; accessible touch targets and result-bar descriptions
+- [x] Fixed result-bar percentage alignment; clearer access-code error message
+- [x] Verified on an Android 14 emulator against the Firebase emulators (register, create, vote, private access, deep links, edit/close/delete, dark mode)
 
 ## Phase 11 – Testing, security, optimisation
 - [ ] ViewModel and business-logic unit tests

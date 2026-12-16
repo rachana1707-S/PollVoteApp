@@ -3,6 +3,9 @@ package com.rachana.pollvoteapp.navigation
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -149,8 +152,11 @@ fun PollVoteNavGraph(
             modifier = Modifier
                 .padding(shellPadding)
                 .consumeWindowInsets(shellPadding),
-            enterTransition = { fadeIn() },
-            exitTransition = { fadeOut() }
+            // Subtle shared-axis style motion: new screens slide in slightly and fade.
+            enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 12 } },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { fadeIn(tween(220)) },
+            popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 12 } }
         ) {
             composable(Routes.LOGIN) {
                 LoginScreen(

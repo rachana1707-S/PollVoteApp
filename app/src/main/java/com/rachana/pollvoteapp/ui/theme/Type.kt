@@ -1,47 +1,23 @@
 package com.rachana.pollvoteapp.ui.theme
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Typography - text styles for the app
+/**
+ * Material 3 type scale with heavier display/title weights so headings read clearly
+ * against body text. Uses the platform sans-serif (Roboto) to keep the APK small.
+ */
+private val Base = Typography()
+
 val Typography = Typography(
-    // Large title - for main headings
-    displayLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 30.sp
-    ),
-    // Poll questions
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp
-    ),
-    // Section titles
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp
-    ),
-    // Normal text
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp
-    ),
-    // Small text (timestamps, hints)
-    bodySmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp
-    ),
-    // Buttons
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp
-    )
+    displaySmall = Base.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+    headlineLarge = Base.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
+    headlineMedium = Base.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+    headlineSmall = Base.headlineSmall.copy(fontWeight = FontWeight.SemiBold, lineHeight = 32.sp),
+    titleLarge = Base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = Base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    titleSmall = Base.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+    labelLarge = Base.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    labelMedium = Base.labelMedium.copy(fontWeight = FontWeight.Medium)
 )

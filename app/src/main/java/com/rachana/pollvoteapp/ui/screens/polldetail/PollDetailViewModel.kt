@@ -195,7 +195,7 @@ class PollDetailViewModel(
         if (local.value.isJoining) return
         val code = AccessCode.normalize(rawCode)
         if (!AccessCode.isWellFormed(code)) {
-            local.update { it.copy(accessCodeInput = rawCode, accessCodeError = "Access codes are ${AccessCode.LENGTH} letters or digits.") }
+            local.update { it.copy(accessCodeInput = rawCode, accessCodeError = "That doesn't look like an access code. Check it and try again.") }
             return
         }
         local.update { it.copy(accessCodeInput = code, isJoining = true, accessCodeError = null) }
