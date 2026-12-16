@@ -105,5 +105,13 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Git history scanned for secrets: no keystores, service accounts or `.env` files (`google-services.json` contains only the public Firebase client config)
 
 ## Phase 12 – Documentation and CI
-- [ ] README, `.gitignore`, config examples
-- [ ] GitHub Actions workflow
+- [x] README with features, architecture, database design, rules summary, setup, emulator workflow, testing and real screenshots (`docs/screenshots/`)
+- [x] `.gitignore` covers build output, local properties, Kotlin caches, node_modules and emulator logs
+- [x] `app/google-services.json.example` placeholder config for people using their own Firebase project
+- [x] GitHub Actions workflow (`.github/workflows/ci.yml`): debug build + unit tests, plus security rules tests on the Firestore emulator
+- [x] Final end-to-end review
+
+## Manual steps for the project owner
+- Deploy the rules to the real project: `firebase deploy --only firestore:rules,firestore:indexes`
+- Make sure Email/Password sign-in is enabled in the Firebase console
+- Optionally restrict the Android API key to the app's package name and SHA-1
