@@ -51,12 +51,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rachana.pollvoteapp.data.model.Poll
 import com.rachana.pollvoteapp.data.model.PollStatus
 import com.rachana.pollvoteapp.data.model.PollVisibility
+import com.rachana.pollvoteapp.domain.ResultsCalculator
 import com.rachana.pollvoteapp.ui.components.AppTextField
 import com.rachana.pollvoteapp.ui.components.CategoryPill
 import com.rachana.pollvoteapp.ui.components.ErrorState
 import com.rachana.pollvoteapp.ui.components.LoadingButton
 import com.rachana.pollvoteapp.ui.components.LoadingState
 import com.rachana.pollvoteapp.ui.components.MessageState
+import com.rachana.pollvoteapp.ui.components.PollResultsView
 import com.rachana.pollvoteapp.ui.components.PrivatePill
 import com.rachana.pollvoteapp.ui.components.StatusPill
 import com.rachana.pollvoteapp.ui.components.votesLabel
@@ -150,7 +152,11 @@ private fun PollContent(state: PollDetailUiState, viewModel: PollDetailViewModel
         }
 
         if (state.showResults) {
-            ResultsList(poll, state.userVoteOptionId)
+            PollResultsView(
+                results = remember(poll.options) { ResultsCalculator.calculate(poll) },
+                userVoteOptionId = state.userVoteOptionId,
+                isFinal = state.status != PollStatus.ACTIVE
+            )
         } else if (state.canVote) {
             Text(
                 "Results are revealed after you vote.",
@@ -228,18 +234,6 @@ private fun VotingSection(state: PollDetailUiState, viewModel: PollDetailViewMod
             isLoading = state.isVoting,
             enabled = state.selectedOptionId != null
         )
-    }
-}
-
-/** Plain results list; replaced by animated result bars in the results phase. */
-@Composable
-private fun ResultsList(poll: Poll, userVoteOptionId: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Results", style = MaterialTheme.typography.titleMedium)
-        poll.options.forEach { option ->
-            val marker = if (option.id == userVoteOptionId) "  (your vote)" else ""
-            Text("${option.text}: ${votesLabel(option.voteCount)}$marker", style = MaterialTheme.typography.bodyLarge)
-        }
     }
 }
 

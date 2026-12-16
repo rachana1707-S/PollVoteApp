@@ -58,8 +58,12 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Unit tests: `PollDetailViewModelTest` (voting, duplicates, expiry, private access, retries)
 
 ## Phase 7 – Real-time results
-- [ ] Live counts and percentages via Firestore listeners
-- [ ] Animated result bars, leader/tie highlighting, zero-vote handling
+- [x] `ResultsCalculator`: totals from per-option counts, nearest-percent rounding (equal votes → equal percentages), leader and tie detection
+- [x] Animated result bars that grow on first display and glide on live updates; leading/tied/winner labels; "your vote" marker
+- [x] Zero-vote state, "Live" indicator for open polls, "Final results" for ended ones
+- [x] Live updates via Firestore snapshot listeners; collected with `collectAsStateWithLifecycle` + `WhileSubscribed(5s)` so listeners stop when the screen is not visible
+- [x] Accessible results: each bar is announced as one sentence (option, percent, votes, status)
+- [x] Unit tests: `ResultsCalculatorTest`
 
 ## Phase 8 – Poll management
 - [ ] My Polls (active / expired / closed)
