@@ -12,7 +12,8 @@ import kotlinx.coroutines.tasks.await
 
 class FirestoreUserRepository(
     private val auth: FirebaseAuth,
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val network: NetworkMonitor
 ) : UserRepository {
 
     private fun userDoc(uid: String) = firestore.collection(Constants.USERS_COLLECTION).document(uid)
@@ -22,6 +23,7 @@ class FirestoreUserRepository(
 
     override suspend fun updateProfile(uid: String, displayName: String, bio: String): Result<Unit> =
         runCatchingMapped {
+            network.requireOnline()
             val doc = userDoc(uid)
             if (doc.get().await().exists()) {
                 doc.update(mapOf("displayName" to displayName.trim(), "bio" to bio.trim())).await()

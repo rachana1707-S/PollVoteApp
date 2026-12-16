@@ -15,7 +15,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class FirestorePollRepository(
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val network: NetworkMonitor
 ) : PollRepository {
 
     private val polls get() = firestore.collection(Constants.POLLS_COLLECTION)
@@ -45,6 +46,7 @@ class FirestorePollRepository(
         creatorId: String,
         creatorName: String
     ): Result<String> = runCatchingMapped {
+        network.requireOnline()
         val pollRef = polls.document()
         val optionIds = newPoll.options.indices.map { "o${it + 1}" }
         val data = mapOf(
@@ -83,6 +85,7 @@ class FirestorePollRepository(
         userId: String,
         accessCode: String
     ): Result<Unit> = runCatchingMapped {
+        network.requireOnline()
         try {
             membersOf(pollId).document(userId).set(
                 mapOf(
@@ -101,6 +104,7 @@ class FirestorePollRepository(
     }
 
     override suspend fun updatePoll(pollId: String, edit: PollEdit): Result<Unit> = runCatchingMapped {
+        network.requireOnline()
         polls.document(pollId).update(
             mapOf(
                 PollFields.TITLE to edit.title.trim(),
@@ -114,6 +118,7 @@ class FirestorePollRepository(
     }
 
     override suspend fun closePoll(pollId: String): Result<Unit> = runCatchingMapped {
+        network.requireOnline()
         polls.document(pollId).update(
             mapOf(
                 PollFields.CLOSED to true,
@@ -129,6 +134,7 @@ class FirestorePollRepository(
      * gone (a Cloud Function could clean them up; see README "Future improvements").
      */
     override suspend fun deletePoll(pollId: String): Result<Unit> = runCatchingMapped {
+        network.requireOnline()
         val members = membersOf(pollId).get().await()
         // A batch holds at most 500 writes; delete members in chunks, then the poll itself.
         members.documents.chunked(400).forEach { chunk ->

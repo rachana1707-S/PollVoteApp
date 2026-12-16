@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class FirestoreVoteRepository(
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val network: NetworkMonitor
 ) : VoteRepository {
 
     private fun pollDoc(pollId: String) =
@@ -37,6 +38,8 @@ class FirestoreVoteRepository(
 
     override suspend fun castVote(pollId: String, optionId: String, userId: String): Result<Unit> =
         runCatchingMapped {
+            // Transactions already fail offline, but checking first gives a clearer message.
+            network.requireOnline()
             val pollRef = pollDoc(pollId)
             val voteRef = voteDoc(pollId, userId)
             firestore.runTransaction { transaction ->

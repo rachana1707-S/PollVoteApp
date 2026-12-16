@@ -1,13 +1,18 @@
 package com.rachana.pollvoteapp.navigation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
@@ -48,6 +53,7 @@ import androidx.navigation.navDeepLink
 import com.rachana.pollvoteapp.di.appContainer
 import com.rachana.pollvoteapp.di.appViewModel
 import com.rachana.pollvoteapp.domain.PollLinks
+import com.rachana.pollvoteapp.ui.components.OfflineBanner
 import com.rachana.pollvoteapp.ui.screens.auth.ForgotPasswordScreen
 import com.rachana.pollvoteapp.ui.screens.auth.ForgotPasswordViewModel
 import com.rachana.pollvoteapp.ui.screens.auth.LoginScreen
@@ -85,7 +91,9 @@ fun PollVoteNavGraph(
     startDestination: String,
     navController: NavHostController = rememberNavController()
 ) {
-    val authRepository = appContainer().authRepository
+    val container = appContainer()
+    val authRepository = container.authRepository
+    val isOnline by container.networkMonitor.isOnline.collectAsStateWithLifecycle()
     val userId by authRepository.observeAuthState()
         .collectAsStateWithLifecycle(initialValue = authRepository.currentUserId)
 
@@ -123,22 +131,28 @@ fun PollVoteNavGraph(
 
     Scaffold(
         bottomBar = {
-            if (showBottomBar) {
-                NavigationBar {
-                    TopLevelDestination.entries.forEach { tab ->
-                        val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) }
-                        )
+            Column {
+                AnimatedVisibility(visible = !isOnline, enter = expandVertically(), exit = shrinkVertically()) {
+                    // Without the navigation bar underneath, keep clear of the system gesture area.
+                    OfflineBanner(if (showBottomBar) Modifier else Modifier.navigationBarsPadding())
+                }
+                if (showBottomBar) {
+                    NavigationBar {
+                        TopLevelDestination.entries.forEach { tab ->
+                            val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(tab.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                                label = { Text(tab.label) }
+                            )
+                        }
                     }
                 }
             }

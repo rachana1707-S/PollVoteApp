@@ -95,9 +95,14 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Verified on an Android 14 emulator against the Firebase emulators (register, create, vote, private access, deep links, edit/close/delete, dark mode)
 
 ## Phase 11 – Testing, security, optimisation
-- [ ] ViewModel and business-logic unit tests
-- [ ] Firestore security rules tests (emulator)
-- [ ] Offline handling, cleanup
+- [x] ViewModel and business-logic unit tests: 114 JVM tests covering validation, auth flows, poll creation, voting, duplicate votes, expiry, percentages, filters, links, profile, and the offline guard
+- [x] Firestore security rules tests: 38 tests run against the emulator (`firestore-tests/`), covering vote tampering, duplicate votes, closed and expired polls, private-poll access, and owner-only management
+- [x] Instrumented Compose UI tests: 6 tests on an API 34 emulator (poll card, results leader/tie/zero votes, join dialog, create-poll validation)
+- [x] Offline handling: `NetworkMonitor` blocks writes with a clear message while offline; an app-wide offline banner is shown; Firestore keeps cached reads available
+- [x] Coroutine/lifecycle review: listeners are tied to `WhileSubscribed`, so there are no leaking collectors in ViewModels
+- [x] Lint pass (no errors; Compose state and KTX hints fixed); dead code removed
+- [x] Release build uses R8 minification and resource shrinking (2.9 MB APK); smoke-tested on the emulator
+- [x] Git history scanned for secrets: no keystores, service accounts or `.env` files (`google-services.json` contains only the public Firebase client config)
 
 ## Phase 12 – Documentation and CI
 - [ ] README, `.gitignore`, config examples

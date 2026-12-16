@@ -22,7 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,7 +75,7 @@ fun PollResultsView(
 @Composable
 private fun ResultBar(result: OptionResult, isUserVote: Boolean, isTie: Boolean, isFinal: Boolean) {
     // Start at 0 so the bar animates in on first composition, then follow live updates.
-    var target by remember { mutableStateOf(0f) }
+    var target by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(result.fraction) { target = result.fraction }
     val fraction by animateFloatAsState(targetValue = target, animationSpec = tween(durationMillis = 700), label = "resultBar")
 

@@ -4,11 +4,13 @@ import android.content.Context
 import com.rachana.pollvoteapp.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.rachana.pollvoteapp.data.repository.AndroidNetworkMonitor
 import com.rachana.pollvoteapp.data.repository.AuthRepository
 import com.rachana.pollvoteapp.data.repository.FirebaseAuthRepository
 import com.rachana.pollvoteapp.data.repository.FirestorePollRepository
 import com.rachana.pollvoteapp.data.repository.FirestoreUserRepository
 import com.rachana.pollvoteapp.data.repository.FirestoreVoteRepository
+import com.rachana.pollvoteapp.data.repository.NetworkMonitor
 import com.rachana.pollvoteapp.data.repository.PollRepository
 import com.rachana.pollvoteapp.data.repository.SettingsRepository
 import com.rachana.pollvoteapp.data.repository.SharedPreferencesSettingsRepository
@@ -34,9 +36,10 @@ class AppContainer(context: Context) {
     }
 
     val authRepository: AuthRepository by lazy { FirebaseAuthRepository(auth, firestore) }
-    val userRepository: UserRepository by lazy { FirestoreUserRepository(auth, firestore) }
-    val pollRepository: PollRepository by lazy { FirestorePollRepository(firestore) }
-    val voteRepository: VoteRepository by lazy { FirestoreVoteRepository(firestore) }
+    val networkMonitor: NetworkMonitor by lazy { AndroidNetworkMonitor(appContext) }
+    val userRepository: UserRepository by lazy { FirestoreUserRepository(auth, firestore, networkMonitor) }
+    val pollRepository: PollRepository by lazy { FirestorePollRepository(firestore, networkMonitor) }
+    val voteRepository: VoteRepository by lazy { FirestoreVoteRepository(firestore, networkMonitor) }
     val settingsRepository: SettingsRepository by lazy { SharedPreferencesSettingsRepository(appContext) }
 
     private companion object {

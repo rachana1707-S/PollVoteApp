@@ -1,6 +1,7 @@
 package com.rachana.pollvoteapp.data.repository
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +23,7 @@ class SharedPreferencesSettingsRepository(context: Context) : SettingsRepository
     override val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
     override fun setThemeMode(mode: ThemeMode) {
-        prefs.edit().putString(KEY_THEME, mode.name).apply()
+        prefs.edit { putString(KEY_THEME, mode.name) }
         _themeMode.value = mode
     }
 
