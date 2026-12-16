@@ -1,0 +1,251 @@
+rules_version = '2';
+
+// Security rules for PollVoteApp.
+//
+// Data layout
+//   users/{uid}                              profile (owner only)
+//   users/{uid}/participations/{pollId}      the user's own voting history
+//   polls/{pollId}                           poll, options and vote counters
+//   polls/{pollId}/votes/{uid}               one vote per user (doc ID = voter ID)
+//   polls/{pollId}/members/{uid}             users who unlocked a private poll
+//   polls/{pollId}/secrets/access            access code of a private poll (creator only)
+//
+// Guarantees enforced here, independently of the app:
+//   * A user can vote at most once per poll: votes are keyed by user ID and can never be
+//     updated or deleted, so a second write is rejected even under concurrent requests.
+//   * A vote is only accepted while the poll is open (not closed, not past its expiry).
+//   * Counters only move together with a new vote document: +1 on exactly the voted option
+//     and +1 on the total.
+//   * Only the creator can edit, close or delete a poll, and options/counters are immutable
+//     for them, so editing never invalidates existing votes.
+//   * Private polls are readable only by their creator and by users who presented the
+//     correct access code.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function pollPath(pollId) {
+      return /databases/$(database)/documents/polls/$(pollId);
+    }
+
+    function votePath(pollId, uid) {
+      return /databases/$(database)/documents/polls/$(pollId)/votes/$(uid);
+    }
+
+    function memberPath(pollId, uid) {
+      return /databases/$(database)/documents/polls/$(pollId)/members/$(uid);
+    }
+
+    function secretPath(pollId) {
+      return /databases/$(database)/documents/polls/$(pollId)/secrets/access;
+    }
+
+    function isPollCreator(pollId) {
+      return signedIn() && get(pollPath(pollId)).data.creatorId == request.auth.uid;
+    }
+
+    function canReadPoll(pollId, poll) {
+      return signedIn() && (
+        poll.visibility == 'public'
+        || poll.creatorId == request.auth.uid
+        || exists(memberPath(pollId, request.auth.uid))
+      );
+    }
+
+    function isOpen(poll) {
+      return poll.closed == false
+        && (poll.expiresAt == null || request.time < poll.expiresAt);
+    }
+
+    function validText(value, minLength, maxLength) {
+      return value is string && value.size() >= minLength && value.size() <= maxLength;
+    }
+
+    function validNewExpiry(value) {
+      return value == null || (value is timestamp && value > request.time);
+    }
+
+    function validCategory(value) {
+      return value in ['general', 'technology', 'education', 'sports', 'entertainment',
+                       'food', 'travel', 'lifestyle', 'other'];
+    }
+
+    // ---------- users ----------
+
+    match /users/{uid} {
+      allow read: if isUser(uid);
+
+      allow create: if isUser(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'bio', 'createdAt'])
+        && validText(request.resource.data.displayName, 2, 40)
+        && request.resource.data.email is string
+        && validText(request.resource.data.bio, 0, 160)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isUser(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'bio'])
+        && validText(request.resource.data.displayName, 2, 40)
+        && validText(request.resource.data.bio, 0, 160);
+
+      allow delete: if false;
+
+      // Written in the same transaction as the vote it describes.
+      match /participations/{pollId} {
+        allow read: if isUser(uid);
+
+        allow create: if isUser(uid)
+          && request.resource.data.keys().hasOnly(['pollTitle', 'optionId', 'optionText', 'votedAt'])
+          && validText(request.resource.data.pollTitle, 0, 120)
+          && validText(request.resource.data.optionText, 0, 80)
+          && request.resource.data.votedAt == request.time
+          && !exists(votePath(pollId, uid))
+          && existsAfter(votePath(pollId, uid))
+          && getAfter(votePath(pollId, uid)).data.optionId == request.resource.data.optionId;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- polls ----------
+
+    match /polls/{pollId} {
+
+      function validNewPoll(poll) {
+        return poll.keys().hasOnly(['title', 'description', 'category', 'options', 'voteCounts',
+                                    'totalVotes', 'creatorId', 'creatorName', 'createdAt',
+                                    'updatedAt', 'expiresAt', 'closed', 'visibility'])
+          && poll.keys().hasAll(['title', 'description', 'category', 'options', 'voteCounts',
+                                 'totalVotes', 'creatorId', 'creatorName', 'createdAt',
+                                 'updatedAt', 'closed', 'visibility'])
+          && poll.creatorId == request.auth.uid
+          && validText(poll.creatorName, 0, 40)
+          && validText(poll.title, 3, 120)
+          && validText(poll.description, 0, 500)
+          && validCategory(poll.category)
+          && poll.options is list
+          && poll.options.size() >= 2 && poll.options.size() <= 10
+          && poll.voteCounts is map
+          && poll.voteCounts.size() == poll.options.size()
+          && poll.voteCounts.keys().hasOnly(['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8', 'o9', 'o10'])
+          && poll.voteCounts.values().hasOnly([0])
+          && poll.totalVotes == 0
+          && poll.closed == false
+          && poll.visibility in ['public', 'private']
+          && poll.createdAt == request.time
+          && poll.updatedAt == request.time
+          && validNewExpiry(poll.get('expiresAt', null))
+          // A private poll must be created together with its access code.
+          && (poll.visibility == 'public' || existsAfter(secretPath(pollId)));
+      }
+
+      // The creator may change descriptive fields and close the poll, but never the options,
+      // counters, visibility or ownership. Closed polls are final.
+      function isCreatorEdit() {
+        let before = resource.data;
+        let after = request.resource.data;
+        let changed = after.diff(before).affectedKeys();
+        return before.creatorId == request.auth.uid
+          && before.closed == false
+          && changed.hasOnly(['title', 'description', 'category', 'expiresAt', 'closed', 'updatedAt'])
+          && after.updatedAt == request.time
+          && validText(after.title, 3, 120)
+          && validText(after.description, 0, 500)
+          && validCategory(after.category)
+          && after.closed is bool
+          && (!changed.hasAny(['expiresAt']) || validNewExpiry(after.get('expiresAt', null)));
+      }
+
+      // A voter may bump the counters by exactly one, and only in the same write batch that
+      // creates their (previously non-existent) vote document.
+      function isVoteTally() {
+        return signedIn()
+          && !exists(votePath(pollId, request.auth.uid))
+          && existsAfter(votePath(pollId, request.auth.uid))
+          && tallyMatchesVote(getAfter(votePath(pollId, request.auth.uid)).data.optionId);
+      }
+
+      function tallyMatchesVote(optionId) {
+        let before = resource.data;
+        let after = request.resource.data;
+        return after.diff(before).affectedKeys().hasOnly(['voteCounts', 'totalVotes'])
+          && after.totalVotes == before.totalVotes + 1
+          && after.voteCounts.diff(before.voteCounts).affectedKeys().hasOnly([optionId])
+          && after.voteCounts[optionId] == before.voteCounts[optionId] + 1;
+      }
+
+      // Reading a missing document reveals nothing, and lets listeners see deletions.
+      allow get: if signedIn() && (resource == null || canReadPoll(pollId, resource.data));
+
+      // Queries must be limited to public polls or to the caller's own polls.
+      allow list: if signedIn()
+        && (resource.data.visibility == 'public' || resource.data.creatorId == request.auth.uid);
+
+      allow create: if signedIn() && validNewPoll(request.resource.data);
+
+      allow update: if signedIn() && (isCreatorEdit() || isVoteTally());
+
+      allow delete: if signedIn() && resource.data.creatorId == request.auth.uid;
+
+      // ---------- votes ----------
+
+      match /votes/{uid} {
+        // A vote is private to the voter.
+        allow get: if isUser(uid);
+        allow list: if false;
+
+        allow create: if isUser(uid)
+          && canReadPoll(pollId, get(pollPath(pollId)).data)
+          && isOpen(get(pollPath(pollId)).data)
+          && request.resource.data.keys().hasOnly(['optionId', 'createdAt'])
+          && request.resource.data.optionId is string
+          && request.resource.data.optionId in get(pollPath(pollId)).data.voteCounts.keys()
+          && request.resource.data.createdAt == request.time
+          // The counters must be incremented in the same batch.
+          && getAfter(pollPath(pollId)).data.totalVotes == get(pollPath(pollId)).data.totalVotes + 1;
+
+        // Votes are final: no changing, no deleting, no second vote.
+        allow update, delete: if false;
+      }
+
+      // ---------- private poll access ----------
+
+      match /members/{uid} {
+        allow get: if isUser(uid) || isPollCreator(pollId);
+        allow list: if isPollCreator(pollId);
+
+        // Joining requires the poll's secret access code.
+        allow create, update: if isUser(uid)
+          && request.resource.data.keys().hasOnly(['code', 'joinedAt'])
+          && request.resource.data.code == get(secretPath(pollId)).data.code
+          && request.resource.data.joinedAt == request.time;
+
+        allow delete: if isUser(uid) || isPollCreator(pollId);
+      }
+
+      match /secrets/{docId} {
+        allow get: if isPollCreator(pollId);
+        allow list: if false;
+
+        // Only created in the same batch as a new poll, by that poll's creator.
+        allow create: if signedIn()
+          && docId == 'access'
+          && !exists(pollPath(pollId))
+          && getAfter(pollPath(pollId)).data.creatorId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['code'])
+          && validText(request.resource.data.code, 6, 32);
+
+        allow update: if false;
+        allow delete: if isPollCreator(pollId);
+      }
+    }
+  }
+}

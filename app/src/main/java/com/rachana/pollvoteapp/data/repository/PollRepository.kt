@@ -1,175 +1,42 @@
 package com.rachana.pollvoteapp.data.repository
-// Handles all poll operations (create, get, delete polls).
-//Why we need it: This is the heart of our polling app! Manages all poll data.
 
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
+import com.rachana.pollvoteapp.data.model.NewPoll
 import com.rachana.pollvoteapp.data.model.Poll
-import com.rachana.pollvoteapp.data.model.Vote
-import com.rachana.pollvoteapp.data.model.PollWithResults
-import com.rachana.pollvoteapp.utils.Constants
-import com.rachana.pollvoteapp.utils.Resource
-import kotlinx.coroutines.channels.awaitClose
+import com.rachana.pollvoteapp.data.model.PollEdit
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.tasks.await
 
-/**
- * Manages all poll operations
- * Think of this as your "poll manager"
- */
-class PollRepository(private val firestore: FirebaseFirestore) {
+/** Poll storage. Streams are real-time and stop listening when their collector is cancelled. */
+interface PollRepository {
+    /** All public polls, newest first. */
+    fun observePublicPolls(): Flow<List<Poll>>
 
-
-    /**
-     * Create a new poll
-     * Returns the poll ID if successful
-     */
-    suspend fun createPoll(poll: Poll): Resource<String> {
-        return try {
-            val docRef = firestore.collection(Constants.POLLS_COLLECTION)
-                .add(poll)
-                .await()
-
-            Resource.Success(docRef.id)
-        } catch (e: Exception) {
-            Resource.Error(e.message ?: "Failed to create poll")
-        }
-    }
+    /** Polls created by [userId] (public and private), newest first. */
+    fun observePollsCreatedBy(userId: String): Flow<List<Poll>>
 
     /**
-     * Get all polls with REAL-TIME updates
-     * Flow = Stream of data that updates automatically
-     * When someone creates/deletes a poll, everyone sees it instantly!
+     * A single poll; emits null if it does not exist. Fails with a permission error if the poll
+     * is private and the user is neither its creator nor a member who joined with the access code.
      */
-    fun getAllPolls(): Flow<Resource<List<Poll>>> = callbackFlow {
-        // Send loading state first
-        trySend(Resource.Loading())
-
-        // Listen to Firestore changes in real-time
-        val listener = firestore.collection(Constants.POLLS_COLLECTION)
-            .orderBy("createdAt", Query.Direction.DESCENDING) // Newest first
-            .addSnapshotListener { snapshot, error ->
-
-                if (error != null) {
-                    trySend(Resource.Error(error.message ?: "Failed to get polls"))
-                    return@addSnapshotListener
-                }
-
-                if (snapshot != null) {
-                    // Convert Firestore documents to Poll objects
-                    val polls = snapshot.documents.mapNotNull { doc ->
-                        doc.toObject(Poll::class.java)?.copy(id = doc.id)
-                    }
-                    trySend(Resource.Success(polls))
-                }
-            }
-
-        // Remove listener when Flow is cancelled
-        awaitClose { listener.remove() }
-    }
+    fun observePoll(pollId: String): Flow<Poll?>
 
     /**
-     * Get a single poll by ID
+     * Creates a poll and returns its ID. Private polls also get a random access code, stored in a
+     * document only the creator can read (see [observeAccessCode]).
      */
-    suspend fun getPollById(pollId: String): Resource<Poll> {
-        return try {
-            val doc = firestore.collection(Constants.POLLS_COLLECTION)
-                .document(pollId)
-                .get()
-                .await()
+    suspend fun createPoll(newPoll: NewPoll, creatorId: String, creatorName: String): Result<String>
 
-            val poll = doc.toObject(Poll::class.java)?.copy(id = doc.id)
-                ?: throw Exception("Poll not found")
-
-            Resource.Success(poll)
-        } catch (e: Exception) {
-            Resource.Error(e.message ?: "Failed to get poll")
-        }
-    }
+    /** The access code of a private poll. Only readable by the poll's creator. */
+    fun observeAccessCode(pollId: String): Flow<String?>
 
     /**
-     * Get poll WITH vote counts - REAL-TIME!
-     * This is what makes results update live as people vote!
+     * Grants [userId] access to a private poll. The security rules accept the membership only if
+     * [accessCode] matches the poll's secret code.
      */
-    fun getPollWithResults(pollId: String, userId: String): Flow<Resource<PollWithResults>> = callbackFlow {
-        trySend(Resource.Loading())
+    suspend fun joinPrivatePoll(pollId: String, userId: String, accessCode: String): Result<Unit>
 
-        // Listen to poll changes
-        val pollListener = firestore.collection(Constants.POLLS_COLLECTION)
-            .document(pollId)
-            .addSnapshotListener { pollDoc, error ->
+    suspend fun updatePoll(pollId: String, edit: PollEdit): Result<Unit>
 
-                if (error != null) {
-                    trySend(Resource.Error(error.message ?: "Failed to get poll"))
-                    return@addSnapshotListener
-                }
+    suspend fun closePoll(pollId: String): Result<Unit>
 
-                if (pollDoc != null && pollDoc.exists()) {
-                    val poll = pollDoc.toObject(Poll::class.java)?.copy(id = pollDoc.id)
-
-                    if (poll != null) {
-                        // Listen to votes for this poll
-                        firestore.collection(Constants.VOTES_COLLECTION)
-                            .whereEqualTo("pollId", pollId)
-                            .addSnapshotListener { votesSnapshot, votesError ->
-
-                                if (votesError != null) {
-                                    trySend(Resource.Error(votesError.message ?: "Failed to get votes"))
-                                    return@addSnapshotListener
-                                }
-
-                                if (votesSnapshot != null) {
-                                    val votes = votesSnapshot.documents.mapNotNull {
-                                        it.toObject(Vote::class.java)
-                                    }
-
-                                    // Count votes for each option
-                                    val voteCounts = mutableMapOf<Int, Int>()
-                                    var userVote: Int? = null
-
-                                    votes.forEach { vote ->
-                                        // Increment count for this option
-                                        voteCounts[vote.optionIndex] =
-                                            voteCounts.getOrDefault(vote.optionIndex, 0) + 1
-
-                                        // Check if current user voted
-                                        if (vote.userId == userId) {
-                                            userVote = vote.optionIndex
-                                        }
-                                    }
-
-                                    // Combine poll + results
-                                    val pollWithResults = PollWithResults(
-                                        poll = poll,
-                                        voteCounts = voteCounts,
-                                        totalVotes = votes.size,
-                                        userVote = userVote
-                                    )
-
-                                    trySend(Resource.Success(pollWithResults))
-                                }
-                            }
-                    }
-                }
-            }
-
-        awaitClose { pollListener.remove() }
-    }
-
-    /**
-     * Delete a poll (only creator can delete)
-     */
-    suspend fun deletePoll(pollId: String): Resource<Unit> {
-        return try {
-            firestore.collection(Constants.POLLS_COLLECTION)
-                .document(pollId)
-                .delete()
-                .await()
-
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.message ?: "Failed to delete poll")
-        }
-    }
+    suspend fun deletePoll(pollId: String): Result<Unit>
 }

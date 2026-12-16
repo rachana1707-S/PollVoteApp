@@ -4,7 +4,11 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.rachana.pollvoteapp.data.repository.AuthRepository
 import com.rachana.pollvoteapp.data.repository.FirebaseAuthRepository
+import com.rachana.pollvoteapp.data.repository.FirestorePollRepository
+import com.rachana.pollvoteapp.data.repository.FirestoreUserRepository
+import com.rachana.pollvoteapp.data.repository.FirestoreVoteRepository
 import com.rachana.pollvoteapp.data.repository.PollRepository
+import com.rachana.pollvoteapp.data.repository.UserRepository
 import com.rachana.pollvoteapp.data.repository.VoteRepository
 
 /**
@@ -16,6 +20,7 @@ class AppContainer {
     private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 
     val authRepository: AuthRepository by lazy { FirebaseAuthRepository(auth, firestore) }
-    val pollRepository: PollRepository by lazy { PollRepository(firestore) }
-    val voteRepository: VoteRepository by lazy { VoteRepository(firestore) }
+    val userRepository: UserRepository by lazy { FirestoreUserRepository(auth, firestore) }
+    val pollRepository: PollRepository by lazy { FirestorePollRepository(firestore) }
+    val voteRepository: VoteRepository by lazy { FirestoreVoteRepository(firestore) }
 }

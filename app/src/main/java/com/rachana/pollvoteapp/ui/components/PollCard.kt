@@ -36,7 +36,7 @@ fun PollCard(
         ) {
             // Poll question
             Text(
-                text = poll.question,
+                text = poll.title,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -55,7 +55,7 @@ fun PollCard(
 
             // Created date
             Text(
-                text = "Created ${poll.createdAt.toDateString()}",
+                text = "Created ${poll.createdAt?.toDateString().orEmpty()}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

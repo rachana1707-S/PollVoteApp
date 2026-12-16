@@ -24,10 +24,14 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Unit tests: `AuthValidatorTest`, `AuthViewModelsTest` (15 tests passing)
 
 ## Phase 3 – Database and data models
-- [ ] User, Poll, PollOption, Vote, Participation models
-- [ ] Firestore repositories behind interfaces
-- [ ] Firestore security rules and indexes
-- [ ] Timestamps and error mapping
+- [x] `User`, `Poll`, `PollOption`, `Vote`, `Participation` models with `PollStatus` / `PollCategory` / `PollVisibility`
+- [x] Firestore repositories behind interfaces (`PollRepository`, `VoteRepository`, `UserRepository`) with real-time `Flow`s that remove their listeners on cancellation
+- [x] Atomic vote transaction (vote doc keyed by user ID + counter increments + participation record)
+- [x] Private polls: creator-only access code in `polls/{id}/secrets/access`, membership checked by rules
+- [x] `firestore.rules`, `firestore.indexes.json`, `firebase.json`
+- [x] Server timestamps and user-facing error mapping (including errors raised inside transactions)
+- [x] Security rules tests on the Firestore emulator (`firestore-tests/`, 38 passing)
+- [x] Unit tests: `PollModelTest`, `AccessCodeTest`
 
 ## Phase 4 – Home screen and poll discovery
 - [ ] Real-time public poll feed

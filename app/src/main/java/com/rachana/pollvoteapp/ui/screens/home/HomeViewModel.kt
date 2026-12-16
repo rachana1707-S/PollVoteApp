@@ -10,6 +10,7 @@ import com.rachana.pollvoteapp.data.repository.PollRepository
 import com.rachana.pollvoteapp.utils.Resource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 /**
@@ -40,9 +41,9 @@ class HomeViewModel(
      */
     private fun loadPolls() {
         viewModelScope.launch {
-            pollRepository.getAllPolls().collect { resource ->
-                _polls.value = resource
-            }
+            pollRepository.observePublicPolls()
+                .catch { e -> _polls.value = Resource.Error(e.message ?: "Couldn't load polls") }
+                .collect { polls -> _polls.value = Resource.Success(polls) }
         }
     }
 

@@ -46,5 +46,12 @@ internal suspend fun <T> runCatchingMapped(block: suspend () -> T): Result<T> =
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
-        Result.failure(if (e is AppException) e else AppException(ErrorMapper.toMessage(e), e))
+        Result.failure(e.findAppException() ?: AppException(ErrorMapper.toMessage(e), e))
     }
+
+/**
+ * Firestore wraps exceptions thrown inside a transaction, so look through the cause chain
+ * for one we raised deliberately (e.g. "You have already voted").
+ */
+private fun Throwable.findAppException(): AppException? =
+    generateSequence(this) { it.cause }.take(5).filterIsInstance<AppException>().firstOrNull()
