@@ -1,5 +1,9 @@
 package com.rachana.pollvoteapp.navigation
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +71,17 @@ fun PollVoteNavGraph(
             )
         }
         composable(Routes.HOME) {
-            HomeScreen(viewModel = appViewModel { HomeViewModel(it.pollRepository, it.authRepository) })
+            HomeScreen(
+                viewModel = appViewModel { HomeViewModel(it.pollRepository) },
+                // Poll detail and creation destinations are added in the next phases.
+                onOpenPoll = {},
+                onCreatePoll = {},
+                topBarActions = {
+                    IconButton(onClick = authRepository::logout) {
+                        Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = "Sign out")
+                    }
+                }
+            )
         }
     }
 }

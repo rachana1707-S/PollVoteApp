@@ -34,9 +34,12 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Unit tests: `PollModelTest`, `AccessCodeTest`
 
 ## Phase 4 – Home screen and poll discovery
-- [ ] Real-time public poll feed
-- [ ] Active / closed filters, category filter, search
-- [ ] Loading, empty, and error states
+- [x] Real-time public poll feed (`HomeViewModel` combines the Firestore stream, filters and a clock)
+- [x] Active / Closed / All tabs, category chips, multi-term search (title, description, creator, options)
+- [x] Expiry labels refresh automatically; expired polls move to "Closed" without reloading
+- [x] Loading, empty ("no polls yet" vs. "no matches"), and error-with-retry states
+- [x] Reusable `PollCard`, status/category pills, `LoadingState` / `MessageState` / `ErrorState`
+- [x] Unit tests: `PollFilterTest`, `TimeFormatTest`, `HomeViewModelTest`
 
 ## Phase 5 – Poll creation
 - [ ] Title, description, category, 2–10 dynamic options, expiry, visibility
