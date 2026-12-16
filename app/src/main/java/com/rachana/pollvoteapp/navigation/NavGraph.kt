@@ -20,6 +20,8 @@ import com.rachana.pollvoteapp.ui.screens.auth.LoginScreen
 import com.rachana.pollvoteapp.ui.screens.auth.LoginViewModel
 import com.rachana.pollvoteapp.ui.screens.auth.RegisterScreen
 import com.rachana.pollvoteapp.ui.screens.auth.RegisterViewModel
+import com.rachana.pollvoteapp.ui.screens.createpoll.CreatePollScreen
+import com.rachana.pollvoteapp.ui.screens.createpoll.CreatePollViewModel
 import com.rachana.pollvoteapp.ui.screens.home.HomeScreen
 import com.rachana.pollvoteapp.ui.screens.home.HomeViewModel
 
@@ -73,14 +75,21 @@ fun PollVoteNavGraph(
         composable(Routes.HOME) {
             HomeScreen(
                 viewModel = appViewModel { HomeViewModel(it.pollRepository) },
-                // Poll detail and creation destinations are added in the next phases.
+                // The poll detail destination is added with voting in the next phase.
                 onOpenPoll = {},
-                onCreatePoll = {},
+                onCreatePoll = { navController.navigate(Routes.CREATE_POLL) },
                 topBarActions = {
                     IconButton(onClick = authRepository::logout) {
                         Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = "Sign out")
                     }
                 }
+            )
+        }
+        composable(Routes.CREATE_POLL) {
+            CreatePollScreen(
+                viewModel = appViewModel { CreatePollViewModel(it.pollRepository, it.authRepository) },
+                onClose = { navController.popBackStack() },
+                onCreated = { navController.popBackStack() }
             )
         }
     }

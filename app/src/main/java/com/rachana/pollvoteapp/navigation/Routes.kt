@@ -6,6 +6,7 @@ object Routes {
     const val REGISTER = "register"
     const val FORGOT_PASSWORD = "forgot_password"
     const val HOME = "home"
+    const val CREATE_POLL = "create_poll"
 
     /** Routes reachable without being signed in. */
     val authRoutes = setOf(LOGIN, REGISTER, FORGOT_PASSWORD)

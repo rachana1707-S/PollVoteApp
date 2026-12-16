@@ -37,3 +37,41 @@ object TimeFormat {
     fun dateTime(timestamp: Long): String =
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timestamp))
 }
+
+/** Date arithmetic for the expiry picker, kept separate from UI code so it can be unit tested. */
+object DateTimeMath {
+    /**
+     * Combines a date picked in the Material date picker (UTC midnight of the chosen day) with a
+     * local [hour]:[minute] in [timeZone].
+     */
+    fun combine(pickerDateUtcMillis: Long, hour: Int, minute: Int, timeZone: java.util.TimeZone = java.util.TimeZone.getDefault()): Long {
+        val utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+            timeInMillis = pickerDateUtcMillis
+        }
+        return java.util.Calendar.getInstance(timeZone).apply {
+            clear()
+            set(utc.get(java.util.Calendar.YEAR), utc.get(java.util.Calendar.MONTH), utc.get(java.util.Calendar.DAY_OF_MONTH), hour, minute)
+        }.timeInMillis
+    }
+
+    /** The UTC-midnight value the date picker uses for the local day containing [millis]. */
+    fun toPickerDate(millis: Long, timeZone: java.util.TimeZone = java.util.TimeZone.getDefault()): Long {
+        val local = java.util.Calendar.getInstance(timeZone).apply { timeInMillis = millis }
+        return java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(local.get(java.util.Calendar.YEAR), local.get(java.util.Calendar.MONTH), local.get(java.util.Calendar.DAY_OF_MONTH))
+        }.timeInMillis
+    }
+
+    /** Local hour and minute of [millis]. */
+    fun hourMinute(millis: Long, timeZone: java.util.TimeZone = java.util.TimeZone.getDefault()): Pair<Int, Int> {
+        val c = java.util.Calendar.getInstance(timeZone).apply { timeInMillis = millis }
+        return c.get(java.util.Calendar.HOUR_OF_DAY) to c.get(java.util.Calendar.MINUTE)
+    }
+
+    /** A sensible default end time: 24 hours from now, rounded up to the next full hour. */
+    fun defaultExpiry(now: Long): Long {
+        val hour = 3_600_000L
+        return ((now + 24 * hour) / hour + 1) * hour
+    }
+}

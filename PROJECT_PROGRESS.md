@@ -42,9 +42,11 @@ Tracks the development phases for completing PollVoteApp. Each phase is committe
 - [x] Unit tests: `PollFilterTest`, `TimeFormatTest`, `HomeViewModelTest`
 
 ## Phase 5 – Poll creation
-- [ ] Title, description, category, 2–10 dynamic options, expiry, visibility
-- [ ] Validation
-- [ ] Private polls with access codes enforced by security rules
+- [x] Create poll screen: question, optional description, category chips, 2–10 dynamic options, end date/time picker, public/private visibility
+- [x] `PollValidator` (lengths, duplicates, minimum options, expiry ≥ 5 min ahead) mirrored by the security rules
+- [x] Private polls are saved with a creator-only access code; rules deny reads to non-members (enforced server-side, not just hidden)
+- [x] Reusable `ExpiryPicker` (Material date + time pickers) and `CategoryPicker`
+- [x] Unit tests: `PollValidatorTest`, `DateTimeMathTest`, `CreatePollViewModelTest`
 
 ## Phase 6 – Voting
 - [ ] One vote per user per poll (vote document keyed by user ID)
